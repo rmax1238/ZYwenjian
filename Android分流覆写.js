@@ -35,8 +35,8 @@ const RULE_PROXY = "DIRECT";
 const RULE_INTERVAL = 86400;
 
 // Android 平台核心网络与包名分流开关（true = 由本脚本自动注入/合并配置；false = 保留客户端自身设置）
-const ENABLE_TUN = true;          // 虚拟网卡参数合并注入（自动保留 VpnService file-descriptor 句柄）
-const ENABLE_DNS = true;          // Fake-IP + 防污染/防泄漏 DNS（纯 .mrs 联动）
+const ENABLE_TUN = false;         // Android 端（Bettbox / FlClash / CMFA）必须由 App 界面自身的 VPN/TUN 开关管理 VpnService，强开会导致测速回环超时
+const ENABLE_DNS = true;          // Fake-IP + 防污染/防泄漏 DNS（合并注入，保留客户端 listen 端口）
 const ENABLE_SNIFFER = true;      // 域名嗅探（修复 App 纯 IP 连接漏匹配规则）
 const ENABLE_IPV6 = false;        // 默认关闭 IPv6，避免蜂窝/Wi-Fi 双栈绕路或泄漏（需要可改为 true）
 const ENABLE_APP_ROUTING = true;  // 开启 Android App 包名分流（并自动联动 find-process-mode: "always"）
@@ -46,12 +46,10 @@ const AWAVENUE_ADS_URL = `${CDN_HOST}/TG-Twilight/AWAvenue-Ads-Rule@main/Filters
 const DIRECT_DOH = ["https://doh.pub/dns-query", "https://dns.alidns.com/dns-query"];
 
 // ================= Android 内置网络配置 =================
+// 仅当手动将上方 ENABLE_TUN 设为 true 时才合并注入；已移除 auto-route / auto-detect-interface / strict-route 防回环死锁
 const TUN_CONFIG = {
   "enable": true,
   "stack": "mixed",                    // TCP 走系统栈省电，UDP 走 gvisor 栈兼容性最佳
-  "auto-route": true,
-  "auto-detect-interface": true,
-  "strict-route": true,                // Android 端开启严格路由防止底层 DNS 与 App 绕过 VPN 泄漏（若局域网投屏受阻可改 false）
   "endpoint-independent-nat": false,   // 移动端关闭以节省电量与内核 NAT 表内存
   "dns-hijack": ["any:53", "tcp://any:53"]
 };
@@ -84,7 +82,6 @@ const SNIFFER_CONFIG = {
 
 const DNS_CONFIG = {
   "enable": true,
-  "listen": "127.0.0.1:1053",
   "ipv6": ENABLE_IPV6,
   "enhanced-mode": "fake-ip",
   "fake-ip-range": "198.18.0.1/16",
@@ -92,7 +89,7 @@ const DNS_CONFIG = {
   "respect-rules": true,
   "default-nameserver": ["223.5.5.5", "119.29.29.29"],
   "nameserver": DIRECT_DOH.slice(),
-  "proxy-server-nameserver": DIRECT_DOH.slice(),
+  "proxy-server-nameserver": ["223.5.5.5", "119.29.29.29"].concat(DIRECT_DOH), // 纯 IP 优先，确保节点测速解析机场域名零二次解析依赖
   "direct-nameserver": DIRECT_DOH.concat(["223.5.5.5", "119.29.29.29"]),
   "direct-nameserver-follow-policy": true,
   "fake-ip-filter-mode": "blacklist",
@@ -143,14 +140,13 @@ const DNS_CONFIG = {
     "+.cmbchina.com",
     "+.cmbimg.com"
   ],
-  // 全部通过 rule-set: 复用已加载的域名型 .mrs，不依赖客户端本地 geosite.dat
+  // 零异步依赖的纯静态后缀分流规则（避免冷启动时引用尚未下载完成的 rule-set: 引发 DNS 死锁）
   "nameserver-policy": {
-    "rule-set:private_domain": DIRECT_DOH.slice(),
-    "rule-set:cn_domain": DIRECT_DOH.slice(),
-    "rule-set:apple_cn": DIRECT_DOH.slice(),
-    "rule-set:microsoft_cn": DIRECT_DOH.slice(),
-    "rule-set:games_cn": DIRECT_DOH.slice(),
-    "rule-set:ai_cn_mrs": DIRECT_DOH.slice()
+    "+.cn": DIRECT_DOH.slice(),
+    "+.xn--fiqs8s": DIRECT_DOH.slice(),
+    "+.arpa": ["223.5.5.5", "119.29.29.29"],
+    "*.lan": ["223.5.5.5", "119.29.29.29"],
+    "*.local": ["223.5.5.5", "119.29.29.29"]
   }
 };
 
@@ -810,7 +806,7 @@ const REGIONS = [
 const OTHER_NAME = "🌍 其他地区";
 const HK_NAME = "🇭🇰 中国香港节点";
 
-const TEST_URL = "https://cp.cloudflare.com/generate_204";
+const TEST_URL = "https://www.gstatic.com/generate_204";
 const STD_HEAD = ["🎯 节点选择", "📋 节点手动选择", "♻️ 节点自动选择", "⚖️ 节点负载均衡"];
 const DIRECT = "DIRECT";
 const REJECT = "REJECT";
@@ -896,13 +892,12 @@ function main(config) {
     return Object.assign(g, extra || {});
   }
 
-  // Android 移动端省电健康检查配置：10 分钟间隔 + lazy 懒测速
+  // Android 移动端省电健康检查配置：10 分钟间隔 + lazy 懒测速（不硬编码 expected-status，与手动组测速保持一致）
   const health = {
     url: TEST_URL,
     interval: 600,
     timeout: 5000,
-    lazy: true,
-    "expected-status": 204
+    lazy: true
   };
 
   const entryGroups = [
@@ -965,29 +960,23 @@ function main(config) {
     "find-process-mode": ENABLE_APP_ROUTING ? "always" : "off", // Android VpnService 下必须为 always 才能匹配 App 包名
     "unified-delay": true,
     "tcp-concurrent": true,
-    "global-client-fingerprint": "chrome",
+    "global-client-fingerprint": config["global-client-fingerprint"] || "chrome",
     "profile": Object.assign({}, config.profile || {}, {
       "store-selected": true,
       "store-fake-ip": true
     }),
-    "ntp": Object.assign({
-      "enable": true,
-      "write-to-system": false,
-      "server": "ntp.aliyun.com",
-      "port": 123,
-      "interval": 30
-    }, config.ntp || {}),
     "proxy-groups": [].concat(entryGroups, aiGroups, serviceGroups, regionGroups, tailGroups),
     "rules": RULES.slice(),
     "rule-providers": mergedRuleProviders
   };
 
   if (ENABLE_TUN) {
-    // 必须与原有 config.tun 合并，保留 FlClash / CMFA 传入的 VpnService file-descriptor / device 等底层字段
+    // 必须与原有 config.tun 合并，保留 FlClash / CMFA / Bettbox 传入的 VpnService file-descriptor / device 等底层字段
     overrides["tun"] = Object.assign({}, config.tun || {}, cloneConfigObj(TUN_CONFIG));
   }
   if (ENABLE_DNS) {
-    overrides["dns"] = cloneConfigObj(DNS_CONFIG);
+    // 合并注入以保留 Bettbox 等客户端自身的 dns.listen 监听端口与内部桥接配置
+    overrides["dns"] = Object.assign({}, config.dns || {}, cloneConfigObj(DNS_CONFIG));
   }
   if (ENABLE_SNIFFER) {
     overrides["sniffer"] = cloneConfigObj(SNIFFER_CONFIG);

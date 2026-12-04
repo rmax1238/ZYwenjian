@@ -32,8 +32,8 @@ const RULE_PROXY = "DIRECT";
 const RULE_INTERVAL = 86400;
 
 // iOS 平台核心网络与内存开关（true = 由本脚本自动注入/合并配置；false = 保留客户端自身设置）
-const ENABLE_TUN = true;            // 虚拟网卡参数合并注入（自动保留客户端 file-descriptor 句柄）
-const ENABLE_DNS = true;            // Fake-IP + 防污染/防泄漏 DNS（纯 .mrs 联动）
+const ENABLE_TUN = false;           // iOS 端（Clash Mi / FlClash / Bettbox）由 NEPacketTunnelProvider 托管，脚本不强开避免隧道冲突
+const ENABLE_DNS = true;            // Fake-IP + 防污染/防泄漏 DNS（合并注入，保留客户端 listen 端口）
 const ENABLE_SNIFFER = true;        // 域名嗅探（修复部分 App 纯 IP 直连漏匹配规则）
 const ENABLE_IPV6 = false;          // 默认关闭 IPv6，避免蜂窝/Wi-Fi 双栈绕路或泄漏（需要可改为 true）
 const ENABLE_META_FULL_ADS = false; // iOS 50MB 防闪退开关：false = 仅秋风轻量拦截；iPad 等大内存设备可改 true 开启双层拦截
@@ -43,11 +43,10 @@ const AWAVENUE_ADS_URL = `${CDN_HOST}/TG-Twilight/AWAvenue-Ads-Rule@main/Filters
 const DIRECT_DOH = ["https://doh.pub/dns-query", "https://dns.alidns.com/dns-query"];
 
 // ================= iOS / iPadOS 内置网络配置 =================
+// 仅当手动将 ENABLE_TUN 设为 true 时合并注入；已移除 auto-route / auto-detect-interface 防移动端沙盒隧道冲突
 const TUN_CONFIG = {
   "enable": true,
   "stack": "mixed",                    // TCP 走系统栈零拷贝更省内存，UDP 走 gvisor 栈兼顾兼容性
-  "auto-route": true,
-  "auto-detect-interface": true,
   "endpoint-independent-nat": false,   // iOS 端关闭以降低 NAT 状态表内存占用与待机耗电
   "dns-hijack": ["any:53", "tcp://any:53"]
 };
@@ -80,7 +79,6 @@ const SNIFFER_CONFIG = {
 
 const DNS_CONFIG = {
   "enable": true,
-  "listen": "127.0.0.1:1053",
   "ipv6": ENABLE_IPV6,
   "enhanced-mode": "fake-ip",
   "fake-ip-range": "198.18.0.1/16",
@@ -88,7 +86,7 @@ const DNS_CONFIG = {
   "respect-rules": true,
   "default-nameserver": ["223.5.5.5", "119.29.29.29"],
   "nameserver": DIRECT_DOH.slice(),
-  "proxy-server-nameserver": DIRECT_DOH.slice(),
+  "proxy-server-nameserver": ["223.5.5.5", "119.29.29.29"].concat(DIRECT_DOH), // 纯 IP 优先，确保节点测速解析机场域名零二次解析依赖
   "direct-nameserver": DIRECT_DOH.concat(["223.5.5.5", "119.29.29.29"]),
   "direct-nameserver-follow-policy": true,
   "fake-ip-filter-mode": "blacklist",
@@ -125,14 +123,13 @@ const DNS_CONFIG = {
     "+.cmbchina.com",
     "+.cmbimg.com"
   ],
-  // 全部通过 rule-set: 复用已加载的域名型 .mrs，不依赖客户端本地 geosite.dat
+  // 零异步依赖的纯静态后缀分流规则（避免冷启动时引用尚未下载完成的 rule-set: 引发 DNS 死锁）
   "nameserver-policy": {
-    "rule-set:private_domain": DIRECT_DOH.slice(),
-    "rule-set:cn_domain": DIRECT_DOH.slice(),
-    "rule-set:apple_cn": DIRECT_DOH.slice(),
-    "rule-set:microsoft_cn": DIRECT_DOH.slice(),
-    "rule-set:games_cn": DIRECT_DOH.slice(),
-    "rule-set:ai_cn_mrs": DIRECT_DOH.slice()
+    "+.cn": DIRECT_DOH.slice(),
+    "+.xn--fiqs8s": DIRECT_DOH.slice(),
+    "+.arpa": ["223.5.5.5", "119.29.29.29"],
+    "*.lan": ["223.5.5.5", "119.29.29.29"],
+    "*.local": ["223.5.5.5", "119.29.29.29"]
   }
 };
 
@@ -685,7 +682,7 @@ const REGIONS = [
 const OTHER_NAME = "🌍 其他地区";
 const HK_NAME = "🇭🇰 中国香港节点";
 
-const TEST_URL = "https://cp.cloudflare.com/generate_204";
+const TEST_URL = "https://www.gstatic.com/generate_204";
 const STD_HEAD = ["🎯 节点选择", "📋 节点手动选择", "♻️ 节点自动选择", "⚖️ 节点负载均衡"];
 const DIRECT = "DIRECT";
 const REJECT = "REJECT";
@@ -771,13 +768,12 @@ function main(config) {
     return Object.assign(g, extra || {});
   }
 
-  // iOS 移动端省电健康检查配置：10 分钟间隔 + lazy 懒测速
+  // iOS 移动端省电健康检查配置：10 分钟间隔 + lazy 懒测速（不硬编码 expected-status，与手动组测速保持一致）
   const health = {
     url: TEST_URL,
     interval: 600,
     timeout: 5000,
-    lazy: true,
-    "expected-status": 204
+    lazy: true
   };
 
   const entryGroups = [
@@ -840,7 +836,7 @@ function main(config) {
     "find-process-mode": "off",          // iOS 沙盒不支持跨 App 进程查询，关闭消除无效系统调用
     "unified-delay": true,
     "tcp-concurrent": true,
-    "global-client-fingerprint": "safari",
+    "global-client-fingerprint": config["global-client-fingerprint"] || "safari",
     "profile": Object.assign({}, config.profile || {}, {
       "store-selected": true,
       "store-fake-ip": true
@@ -855,7 +851,8 @@ function main(config) {
     overrides["tun"] = Object.assign({}, config.tun || {}, cloneConfigObj(TUN_CONFIG));
   }
   if (ENABLE_DNS) {
-    overrides["dns"] = cloneConfigObj(DNS_CONFIG);
+    // 合并注入以保留客户端自身的 dns.listen 监听端口与内部桥接配置
+    overrides["dns"] = Object.assign({}, config.dns || {}, cloneConfigObj(DNS_CONFIG));
   }
   if (ENABLE_SNIFFER) {
     overrides["sniffer"] = cloneConfigObj(SNIFFER_CONFIG);
