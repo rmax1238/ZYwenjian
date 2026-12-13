@@ -16,7 +16,7 @@ const CONFIG = {
 
   // 前置节点订阅配置（url 留空则不启用）
   FRONT_SUB: {
-    url: "https://zsot0.no-mad-sub.one/link/s3KAGhm7jk4FKDYD?sub=3&extend=1",
+    url: "",
     name: "🔀 前置订阅",
     path: "./providers/front-sub.yaml",
     interval: 86400,                  // 自动更新间隔（秒）
