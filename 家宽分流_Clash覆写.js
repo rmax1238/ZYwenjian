@@ -97,7 +97,7 @@ var MANUAL_PROXIES = [];
 //       「🔀 前置代理」的候选。与 MANUAL_PROXIES 可同时用，互不影响。
 //
 // 留空 = 不用订阅方式（维持 REJECT 占位 + 手动节点）。
-var FRONT_SUB_URL = "https://zsot0.no-mad-sub.one/link/s3KAGhm7jk4FKDYD?sub=3&extend=1";               // 订阅链接（http/https）
+var FRONT_SUB_URL = "REJECT";               // 订阅链接（http/https）
 var FRONT_SUB_NAME = "🔀 前置订阅";    // provider 名，不用改
 var FRONT_SUB_PATH = "./providers/front-sub.yaml"; // 本地缓存路径，不用改
 var FRONT_SUB_INTERVAL = 86400;      // 自动更新间隔（秒），86400 = 每天
