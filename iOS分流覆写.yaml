@@ -1,0 +1,1040 @@
+# ============================================================
+# Clash 完美分流 · iOS / iPadOS 轻量内存防崩版 (2026 Pro Max) —— 通用 YAML 覆写版
+# 转换来源：iOS分流覆写.js（适用内核：Mihomo / Clash.Meta / Clash Mi / FlClash / Stash 等）
+# 说明：
+# - 代理组采用 include-all + exclude-type: Direct + filter/exclude-filter 动态匹配，
+#   同时过滤「官网 / 流量 / 到期」等公告条目，兼容任意订阅（proxies 或 proxy-providers）。
+# - 默认关闭 TUN（iOS 由 NEPacketTunnelProvider 托管）与 IPv6，保留 DNS 与 Sniffer。
+# - 默认仅启用轻量秋风广告规则（ads_awavenue.mrs）；如需双层广告拦截，可取消 ads_meta 注释。
+# ============================================================
+
+# 若需在非 iOS 托管场景手动启用 TUN，可取消下方注释：
+# tun:
+#   enable: true
+#   stack: mixed
+#   endpoint-independent-nat: false
+#   dns-hijack:
+#     - any:53
+#     - tcp://any:53
+
+mode: rule
+log-level: warning
+ipv6: false
+find-process-mode: 'off'
+unified-delay: true
+tcp-concurrent: true
+global-client-fingerprint: safari
+profile:
+  store-selected: true
+  store-fake-ip: true
+sniffer:
+  enable: true
+  override-destination: false
+  force-dns-mapping: true
+  parse-pure-ip: true
+  sniff:
+    HTTP:
+      ports:
+      - 80
+      - 8080-8880
+    TLS:
+      ports:
+      - 443
+      - 8443
+    QUIC:
+      ports:
+      - 443
+      - 8443
+  skip-domain:
+  - Mijia Cloud
+  - captive.apple.com
+  - push.apple.com
+  - courier.push.apple.com
+  - +.push.apple.com
+  - +.wechat.com
+  - +.weixin.qq.com
+  - +.qq.com
+  - +.local
+  - +.lan
+  - +.home.arpa
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  prefer-h3: false
+  respect-rules: true
+  default-nameserver:
+  - 223.5.5.5
+  - 119.29.29.29
+  nameserver:
+  - https://doh.pub/dns-query
+  - https://dns.alidns.com/dns-query
+  proxy-server-nameserver:
+  - 223.5.5.5
+  - 119.29.29.29
+  - https://doh.pub/dns-query
+  - https://dns.alidns.com/dns-query
+  direct-nameserver:
+  - https://doh.pub/dns-query
+  - https://dns.alidns.com/dns-query
+  - 223.5.5.5
+  - 119.29.29.29
+  direct-nameserver-follow-policy: true
+  fake-ip-filter-mode: blacklist
+  fake-ip-filter:
+  - '*.lan'
+  - '*.local'
+  - '*.localhost'
+  - '*.arpa'
+  - '*.home.arpa'
+  - captive.apple.com
+  - push.apple.com
+  - courier.push.apple.com
+  - +.push.apple.com
+  - time.apple.com
+  - time.asia.apple.com
+  - time.*.apple.com
+  - ntp.*.com
+  - ntp.aliyun.com
+  - time1.cloud.tencent.com
+  - +.pool.ntp.org
+  - +.stun.*.*
+  - +.stun.*.*.*
+  - stun.l.google.com
+  - +.srv.nintendo.net
+  - localhost.ptlogin2.qq.com
+  - +.work.weixin.qq.com
+  - +.market.xiaomi.com
+  - Mijia Cloud
+  - +.cmbchina.com
+  - +.cmbimg.com
+  nameserver-policy:
+    +.cn:
+    - https://doh.pub/dns-query
+    - https://dns.alidns.com/dns-query
+    +.xn--fiqs8s:
+    - https://doh.pub/dns-query
+    - https://dns.alidns.com/dns-query
+    +.arpa:
+    - 223.5.5.5
+    - 119.29.29.29
+    '*.lan':
+    - 223.5.5.5
+    - 119.29.29.29
+    '*.local':
+    - 223.5.5.5
+    - 119.29.29.29
+proxy-groups:
+- name: 🎯 节点选择
+  type: select
+  proxies:
+  - ♻️ 节点自动选择
+  - 📋 节点手动选择
+  - ⚖️ 节点负载均衡
+  - 🇭🇰 中国香港节点
+  - 🇯🇵 日本节点
+  - 🇸🇬 新加坡节点
+  - 🇺🇸 美国节点
+  - 🇹🇼 中国台湾节点
+  - 🇰🇷 韩国节点
+  - 🌍 其他地区
+  - DIRECT
+- name: 📋 节点手动选择
+  type: select
+  include-all: true
+  exclude-type: Direct
+  exclude-filter: (?i:官网|流量|剩余|到期|过期|套餐|订阅|重置|邀请|客服|返利|购买|续费|试用|测速|群组|机场|频道|公告|维护|说明|网址|备用|失联|工单|导航|面板|距离下次|下次重置|最新地址|更新订阅|节点异常|电报群|tg群|traffic|expire|expired|subscription|reset|official|website)
+- name: ♻️ 节点自动选择
+  type: url-test
+  include-all: true
+  exclude-type: Direct
+  exclude-filter: (?i:官网|流量|剩余|到期|过期|套餐|订阅|重置|邀请|客服|返利|购买|续费|试用|测速|群组|机场|频道|公告|维护|说明|网址|备用|失联|工单|导航|面板|距离下次|下次重置|最新地址|更新订阅|节点异常|电报群|tg群|traffic|expire|expired|subscription|reset|official|website)
+  url: https://www.gstatic.com/generate_204
+  interval: 600
+  timeout: 5000
+  lazy: true
+  tolerance: 50
+- name: ⚖️ 节点负载均衡
+  type: load-balance
+  include-all: true
+  exclude-type: Direct
+  exclude-filter: (?i:官网|流量|剩余|到期|过期|套餐|订阅|重置|邀请|客服|返利|购买|续费|试用|测速|群组|机场|频道|公告|维护|说明|网址|备用|失联|工单|导航|面板|距离下次|下次重置|最新地址|更新订阅|节点异常|电报群|tg群|traffic|expire|expired|subscription|reset|official|website)
+  url: https://www.gstatic.com/generate_204
+  interval: 600
+  timeout: 5000
+  lazy: true
+  strategy: consistent-hashing
+- name: 🌐 AI 自动优选 (无港)
+  type: url-test
+  include-all: true
+  exclude-type: Direct
+  exclude-filter: (?i:官网|流量|剩余|到期|过期|套餐|订阅|重置|邀请|客服|返利|购买|续费|试用|测速|群组|机场|频道|公告|维护|说明|网址|备用|失联|工单|导航|面板|距离下次|下次重置|最新地址|更新订阅|节点异常|电报群|tg群|traffic|expire|expired|subscription|reset|official|website|🇭🇰|中国香港|香港|深港|沪港|广港|京港|Hong[ -]?Kong|(?:^|[^a-zA-Z])(?:HK|HKG)(?:[^a-zA-Z]|$))
+  url: https://www.gstatic.com/generate_204
+  interval: 600
+  timeout: 5000
+  lazy: true
+  tolerance: 50
+- name: 🤖 AI服务
+  type: select
+  proxies: &id001
+  - 🌐 AI 自动优选 (无港)
+  - 🇯🇵 日本节点
+  - 🇸🇬 新加坡节点
+  - 🇺🇸 美国节点
+  - 🇹🇼 中国台湾节点
+  - 🇰🇷 韩国节点
+  - 🌍 其他地区
+  - 🎯 节点选择
+  - 📋 节点手动选择
+  - ♻️ 节点自动选择
+  - ⚖️ 节点负载均衡
+  - DIRECT
+- name: 🧠 ChatGPT
+  type: select
+  proxies: *id001
+- name: 🎭 Claude
+  type: select
+  proxies: *id001
+- name: ✨ Gemini
+  type: select
+  proxies: *id001
+- name: 🧩 Copilot
+  type: select
+  proxies: *id001
+- name: 📺 油管专用
+  type: select
+  proxies: &id002
+  - 🎯 节点选择
+  - 📋 节点手动选择
+  - ♻️ 节点自动选择
+  - ⚖️ 节点负载均衡
+  - 🇭🇰 中国香港节点
+  - 🇯🇵 日本节点
+  - 🇸🇬 新加坡节点
+  - 🇺🇸 美国节点
+  - 🇹🇼 中国台湾节点
+  - 🇰🇷 韩国节点
+  - 🌍 其他地区
+  - DIRECT
+- name: 🎬 流媒体
+  type: select
+  proxies: *id002
+- name: 💬 电报专用
+  type: select
+  proxies: *id002
+- name: Ⓜ️ 微软服务
+  type: select
+  proxies: *id002
+- name: 🍎 苹果服务
+  type: select
+  proxies: *id002
+- name: 🔍 谷歌服务
+  type: select
+  proxies: *id002
+- name: 🎮 游戏平台
+  type: select
+  proxies: *id002
+- name: 🇭🇰 中国香港节点
+  type: url-test
+  include-all: true
+  exclude-type: Direct
+  filter: (?i)(?:🇭🇰|中国香港|香港|深港|沪港|广港|京港|Hong[ -]?Kong|(?:^|[^a-zA-Z])(?:HK|HKG)(?:[^a-zA-Z]|$))
+  exclude-filter: (?i:官网|流量|剩余|到期|过期|套餐|订阅|重置|邀请|客服|返利|购买|续费|试用|测速|群组|机场|频道|公告|维护|说明|网址|备用|失联|工单|导航|面板|距离下次|下次重置|最新地址|更新订阅|节点异常|电报群|tg群|traffic|expire|expired|subscription|reset|official|website)
+  url: https://www.gstatic.com/generate_204
+  interval: 600
+  timeout: 5000
+  lazy: true
+  tolerance: 50
+- name: 🇯🇵 日本节点
+  type: url-test
+  include-all: true
+  exclude-type: Direct
+  filter: (?i)(?:🇯🇵|日本|东京|大阪|埼玉|川日|沪日|京日|广日|深日|Japan|Tokyo|Osaka|(?:^|[^a-zA-Z])(?:JP|JPN)(?:[^a-zA-Z]|$))
+  exclude-filter: (?i:官网|流量|剩余|到期|过期|套餐|订阅|重置|邀请|客服|返利|购买|续费|试用|测速|群组|机场|频道|公告|维护|说明|网址|备用|失联|工单|导航|面板|距离下次|下次重置|最新地址|更新订阅|节点异常|电报群|tg群|traffic|expire|expired|subscription|reset|official|website)
+  url: https://www.gstatic.com/generate_204
+  interval: 600
+  timeout: 5000
+  lazy: true
+  tolerance: 50
+- name: 🇸🇬 新加坡节点
+  type: url-test
+  include-all: true
+  exclude-type: Direct
+  filter: (?i)(?:🇸🇬|新加坡|新国|狮城|坡县|Singapore|(?:^|[^a-zA-Z])(?:SG|SGP)(?:[^a-zA-Z]|$))
+  exclude-filter: (?i:官网|流量|剩余|到期|过期|套餐|订阅|重置|邀请|客服|返利|购买|续费|试用|测速|群组|机场|频道|公告|维护|说明|网址|备用|失联|工单|导航|面板|距离下次|下次重置|最新地址|更新订阅|节点异常|电报群|tg群|traffic|expire|expired|subscription|reset|official|website)
+  url: https://www.gstatic.com/generate_204
+  interval: 600
+  timeout: 5000
+  lazy: true
+  tolerance: 50
+- name: 🇺🇸 美国节点
+  type: url-test
+  include-all: true
+  exclude-type: Direct
+  filter: (?i)(?:🇺🇸|美国|美西|美东|美中|硅谷|洛杉矶|西雅图|圣何塞|芝加哥|纽约|凤凰城|达拉斯|阿什本|华盛顿|俄勒冈|波特兰|United[ -]?States|America|Los[ -]?Angeles|New[ -]?York|San[ -]?Francisco|San[ -]?Jose|Seattle|Silicon|Dallas|Chicago|Phoenix|Oregon|(?:^|[^a-zA-Z])(?:US|USA)(?:[^a-zA-Z]|$))
+  exclude-filter: (?i:官网|流量|剩余|到期|过期|套餐|订阅|重置|邀请|客服|返利|购买|续费|试用|测速|群组|机场|频道|公告|维护|说明|网址|备用|失联|工单|导航|面板|距离下次|下次重置|最新地址|更新订阅|节点异常|电报群|tg群|traffic|expire|expired|subscription|reset|official|website)
+  url: https://www.gstatic.com/generate_204
+  interval: 600
+  timeout: 5000
+  lazy: true
+  tolerance: 50
+- name: 🇹🇼 中国台湾节点
+  type: url-test
+  include-all: true
+  exclude-type: Direct
+  filter: (?i)(?:🇹🇼|中国台湾|台湾|台北|台中|高雄|新北|彰化|Taiwan|Taipei|(?:^|[^a-zA-Z])(?:TW|TWN)(?:[^a-zA-Z]|$))
+  exclude-filter: (?i:官网|流量|剩余|到期|过期|套餐|订阅|重置|邀请|客服|返利|购买|续费|试用|测速|群组|机场|频道|公告|维护|说明|网址|备用|失联|工单|导航|面板|距离下次|下次重置|最新地址|更新订阅|节点异常|电报群|tg群|traffic|expire|expired|subscription|reset|official|website)
+  url: https://www.gstatic.com/generate_204
+  interval: 600
+  timeout: 5000
+  lazy: true
+  tolerance: 50
+- name: 🇰🇷 韩国节点
+  type: url-test
+  include-all: true
+  exclude-type: Direct
+  filter: (?i)(?:🇰🇷|韩国|首尔|春川|釜山|Korea|Seoul|(?:^|[^a-zA-Z])(?:KR|KOR)(?:[^a-zA-Z]|$))
+  exclude-filter: (?i:官网|流量|剩余|到期|过期|套餐|订阅|重置|邀请|客服|返利|购买|续费|试用|测速|群组|机场|频道|公告|维护|说明|网址|备用|失联|工单|导航|面板|距离下次|下次重置|最新地址|更新订阅|节点异常|电报群|tg群|traffic|expire|expired|subscription|reset|official|website)
+  url: https://www.gstatic.com/generate_204
+  interval: 600
+  timeout: 5000
+  lazy: true
+  tolerance: 50
+- name: 🌍 其他地区
+  type: select
+  include-all: true
+  exclude-type: Direct
+  exclude-filter: (?i:官网|流量|剩余|到期|过期|套餐|订阅|重置|邀请|客服|返利|购买|续费|试用|测速|群组|机场|频道|公告|维护|说明|网址|备用|失联|工单|导航|面板|距离下次|下次重置|最新地址|更新订阅|节点异常|电报群|tg群|traffic|expire|expired|subscription|reset|official|website|🇭🇰|中国香港|香港|深港|沪港|广港|京港|Hong[ -]?Kong|(?:^|[^a-zA-Z])(?:HK|HKG)(?:[^a-zA-Z]|$)|🇯🇵|日本|东京|大阪|埼玉|川日|沪日|京日|广日|深日|Japan|Tokyo|Osaka|(?:^|[^a-zA-Z])(?:JP|JPN)(?:[^a-zA-Z]|$)|🇸🇬|新加坡|新国|狮城|坡县|Singapore|(?:^|[^a-zA-Z])(?:SG|SGP)(?:[^a-zA-Z]|$)|🇺🇸|美国|美西|美东|美中|硅谷|洛杉矶|西雅图|圣何塞|芝加哥|纽约|凤凰城|达拉斯|阿什本|华盛顿|俄勒冈|波特兰|United[ -]?States|America|Los[ -]?Angeles|New[ -]?York|San[ -]?Francisco|San[ -]?Jose|Seattle|Silicon|Dallas|Chicago|Phoenix|Oregon|(?:^|[^a-zA-Z])(?:US|USA)(?:[^a-zA-Z]|$)|🇹🇼|中国台湾|台湾|台北|台中|高雄|新北|彰化|Taiwan|Taipei|(?:^|[^a-zA-Z])(?:TW|TWN)(?:[^a-zA-Z]|$)|🇰🇷|韩国|首尔|春川|釜山|Korea|Seoul|(?:^|[^a-zA-Z])(?:KR|KOR)(?:[^a-zA-Z]|$))
+- name: 🛑 广告拦截
+  type: select
+  proxies:
+  - REJECT
+  - DIRECT
+- name: 🚀 兜底代理
+  type: select
+  proxies:
+  - 🎯 节点选择
+  - ♻️ 节点自动选择
+  - ⚖️ 节点负载均衡
+  - 🇭🇰 中国香港节点
+  - 🇯🇵 日本节点
+  - 🇸🇬 新加坡节点
+  - 🇺🇸 美国节点
+  - 🇹🇼 中国台湾节点
+  - 🇰🇷 韩国节点
+  - 🌍 其他地区
+  - DIRECT
+rule-providers:
+  private_domain:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/private.mrs
+    path: ./ruleset/geosite_private.mrs
+  private_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/private.mrs
+    path: ./ruleset/geoip_private.mrs
+  geolocation_not_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/geolocation-!cn.mrs
+    path: ./ruleset/geosite_geolocation-not-cn.mrs
+  cn_domain:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs
+    path: ./ruleset/geosite_cn.mrs
+  cn_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs
+    path: ./ruleset/geoip_cn.mrs
+  ads_awavenue:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/TG-Twilight/AWAvenue-Ads-Rule@main/Filters/AWAvenue-Ads-Rule-Clash.mrs
+    path: ./ruleset/awavenue_ads.mrs
+  games_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-games@cn.mrs
+    path: ./ruleset/geosite_category-games-cn.mrs
+  apple_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple-cn.mrs
+    path: ./ruleset/geosite_apple-cn.mrs
+  microsoft_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft@cn.mrs
+    path: ./ruleset/geosite_microsoft-cn.mrs
+  ntp:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ntp.mrs
+    path: ./ruleset/geosite_category-ntp.mrs
+  ai_cn_mrs:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ai-cn.mrs
+    path: ./ruleset/geosite_category-ai-cn.mrs
+  apple_intelligence:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple-intelligence.mrs
+    path: ./ruleset/geosite_apple-intelligence.mrs
+  openai:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/openai.mrs
+    path: ./ruleset/geosite_openai.mrs
+  anthropic:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/anthropic.mrs
+    path: ./ruleset/geosite_anthropic.mrs
+  google_gemini:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google-gemini.mrs
+    path: ./ruleset/geosite_google-gemini.mrs
+  google_deepmind:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google-deepmind.mrs
+    path: ./ruleset/geosite_google-deepmind.mrs
+  github_copilot:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/github-copilot.mrs
+    path: ./ruleset/geosite_github-copilot.mrs
+  xai:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/xai.mrs
+    path: ./ruleset/geosite_xai.mrs
+  ai:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ai-!cn.mrs
+    path: ./ruleset/geosite_category-ai-not-cn.mrs
+  github:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/github.mrs
+    path: ./ruleset/geosite_github.mrs
+  games:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-games.mrs
+    path: ./ruleset/geosite_category-games.mrs
+  discord:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/discord.mrs
+    path: ./ruleset/geosite_discord.mrs
+  youtube:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/youtube.mrs
+    path: ./ruleset/geosite_youtube.mrs
+  disney:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/disney.mrs
+    path: ./ruleset/geosite_disney.mrs
+  netflix:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/netflix.mrs
+    path: ./ruleset/geosite_netflix.mrs
+  netflix_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/netflix.mrs
+    path: ./ruleset/geoip_netflix.mrs
+  spotify:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/spotify.mrs
+    path: ./ruleset/geosite_spotify.mrs
+  tiktok:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/tiktok.mrs
+    path: ./ruleset/geosite_tiktok.mrs
+  bahamut:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/bahamut.mrs
+    path: ./ruleset/geosite_bahamut.mrs
+  biliintl:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/biliintl.mrs
+    path: ./ruleset/geosite_biliintl.mrs
+  twitch:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/twitch.mrs
+    path: ./ruleset/geosite_twitch.mrs
+  hbo:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/hbo.mrs
+    path: ./ruleset/geosite_hbo.mrs
+  primevideo:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/primevideo.mrs
+    path: ./ruleset/geosite_primevideo.mrs
+  apple:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple.mrs
+    path: ./ruleset/geosite_apple.mrs
+  google:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs
+    path: ./ruleset/geosite_google.mrs
+  google_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/google.mrs
+    path: ./ruleset/geoip_google.mrs
+  telegram:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/telegram.mrs
+    path: ./ruleset/geosite_telegram.mrs
+  telegram_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/telegram.mrs
+    path: ./ruleset/geoip_telegram.mrs
+  onedrive:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/onedrive.mrs
+    path: ./ruleset/geosite_onedrive.mrs
+  microsoft:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft.mrs
+    path: ./ruleset/geosite_microsoft.mrs
+  twitter:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: DIRECT
+    url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/twitter.mrs
+    path: ./ruleset/geosite_twitter.mrs
+  # 如需双层广告拦截（iPad 等大内存设备），取消下方注释并同时取消 rules 中 ads_meta 注释
+  # ads_meta:
+  #   type: http
+  #   behavior: domain
+  #   format: mrs
+  #   interval: 86400
+  #   proxy: DIRECT
+  #   url: https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ads-all.mrs
+  #   path: ./ruleset/geosite_category-ads-all.mrs
+  game-cn:
+    type: inline
+    behavior: classical
+    payload:
+    - DOMAIN-SUFFIX,wegame.com
+    - DOMAIN-SUFFIX,wegame.com.cn
+    - DOMAIN-SUFFIX,tencent-gcloud.com
+    - DOMAIN-SUFFIX,roblox.qq.com
+    - DOMAIN-SUFFIX,roco.qq.com
+    - DOMAIN-SUFFIX,gouhuo.qq.com
+    - DOMAIN-SUFFIX,qq163.net
+    - DOMAIN-SUFFIX,webgame163.com
+    - DOMAIN-SUFFIX,bilibiligame.net
+    - DOMAIN-SUFFIX,bilibiligame.cn
+    - DOMAIN-SUFFIX,mihoyo.com
+    - DOMAIN-SUFFIX,hoyoverse.com
+    - DOMAIN-SUFFIX,mihoyomall.com
+    - DOMAIN-SUFFIX,mihoyogift.com
+    - DOMAIN-SUFFIX,mihoyocg.com
+    - DOMAIN-SUFFIX,wanmei.com
+    - DOMAIN-SUFFIX,wmsj.cn
+    - DOMAIN-SUFFIX,sdo.com
+    - DOMAIN-SUFFIX,yostar.cn
+    - DOMAIN-SUFFIX,hypergryph.com
+    - DOMAIN-SUFFIX,kurogames.com
+    - DOMAIN-SUFFIX,bluearchive-cn.com
+  ai-openai:
+    type: inline
+    behavior: classical
+    payload:
+    - DOMAIN-SUFFIX,openai.com
+    - DOMAIN-SUFFIX,openai.org
+    - DOMAIN-SUFFIX,chatgpt.com
+    - DOMAIN-SUFFIX,chat.com
+    - DOMAIN-SUFFIX,chatgpt.site
+    - DOMAIN-SUFFIX,oaistatic.com
+    - DOMAIN-SUFFIX,oaiusercontent.com
+    - DOMAIN-SUFFIX,oaistatsig.com
+    - DOMAIN-SUFFIX,sora.com
+    - DOMAIN-SUFFIX,searchgpt.com
+    - DOMAIN-SUFFIX,crixet.com
+    - DOMAIN,openai-api.arkoselabs.com
+    - DOMAIN,client-api.arkoselabs.com
+    - DOMAIN,api.statsig.com
+    - DOMAIN-SUFFIX,statsigapi.net
+    - DOMAIN-SUFFIX,featuregates.org
+    - DOMAIN-SUFFIX,observeit.net
+    - DOMAIN,openaicom-api-bdcpf8c6d2e9atf6.z01.azurefd.net
+    - DOMAIN-SUFFIX,openaiapi-site.azureedge.net
+    - DOMAIN-SUFFIX,openaicom.imgix.net
+    - DOMAIN-SUFFIX,chatgpt.livekit.cloud
+    - DOMAIN-SUFFIX,host.livekit.cloud
+    - DOMAIN-SUFFIX,turn.livekit.cloud
+  ai-claude:
+    type: inline
+    behavior: classical
+    payload:
+    - DOMAIN-SUFFIX,anthropic.com
+    - DOMAIN-SUFFIX,claude.ai
+    - DOMAIN-SUFFIX,claude.com
+    - DOMAIN-SUFFIX,claude.dev
+    - DOMAIN-SUFFIX,claude.new
+    - DOMAIN-SUFFIX,claude.site
+    - DOMAIN-SUFFIX,clau.de
+    - DOMAIN-SUFFIX,claudeusercontent.com
+    - DOMAIN-SUFFIX,claudemcpclient.com
+    - DOMAIN-SUFFIX,claudepages.dev
+    - DOMAIN-SUFFIX,claudeacademy.com
+    - DOMAIN,servd-anthropic-website.b-cdn.net
+    - IP-CIDR,160.79.104.0/21,no-resolve
+    - IP-CIDR6,2607:6bc0::/48,no-resolve
+  ai-gemini:
+    type: inline
+    behavior: classical
+    payload:
+    - DOMAIN-SUFFIX,gemini.google
+    - DOMAIN-SUFFIX,gemini.google.com
+    - DOMAIN-SUFFIX,gemini.gstatic.com
+    - DOMAIN-SUFFIX,bard.google.com
+    - DOMAIN-SUFFIX,aistudio.google.com
+    - DOMAIN-SUFFIX,makersuite.google.com
+    - DOMAIN-SUFFIX,notebooklm.google
+    - DOMAIN-SUFFIX,notebooklm.google.com
+    - DOMAIN-SUFFIX,notebooklm.googleapis.com
+    - DOMAIN-SUFFIX,notebooklm-pa.googleapis.com
+    - DOMAIN-SUFFIX,jules.google
+    - DOMAIN-SUFFIX,jules.google.com
+    - DOMAIN-SUFFIX,labs.google
+    - DOMAIN-SUFFIX,antigravity.google
+    - DOMAIN-SUFFIX,antigravity.dev
+    - DOMAIN-SUFFIX,antigravity-unleash.goog
+    - DOMAIN-SUFFIX,antigravity.googleapis.com
+    - DOMAIN-SUFFIX,antigravity-pa.googleapis.com
+    - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com
+    - DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com
+    - DOMAIN-SUFFIX,cloudaicompanion.googleapis.com
+    - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com
+    - DOMAIN-SUFFIX,robinfrontend-pa.googleapis.com
+    - DOMAIN-SUFFIX,webchannel-robinfrontend-pa.googleapis.com
+    - DOMAIN-SUFFIX,geller-pa.googleapis.com
+    - DOMAIN-SUFFIX,optimizationguide-pa.googleapis.com
+    - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com
+    - DOMAIN-SUFFIX,translate.googleapis.com
+    - DOMAIN-SUFFIX,deepmind.com
+    - DOMAIN-SUFFIX,deepmind.google
+    - DOMAIN-SUFFIX,generativeai.google
+    - DOMAIN,alkalimakersuite-pa.clients6.google.com
+    - DOMAIN,generativelanguage.googleapis.com
+    - DOMAIN,ai.google.dev
+  ai-copilot:
+    type: inline
+    behavior: classical
+    payload:
+    - DOMAIN-SUFFIX,copilot.microsoft.com
+    - DOMAIN-SUFFIX,copilot.cloud.microsoft
+    - DOMAIN-SUFFIX,m365.cloud.microsoft
+    - DOMAIN,sydney.bing.com
+    - DOMAIN-SUFFIX,edgeservices.bing.com
+    - DOMAIN,r.bing.com
+    - DOMAIN,services.bingapis.com
+    - DOMAIN,www.bing.com
+    - DOMAIN,api.msn.com
+    - DOMAIN,assets.msn.com
+    - DOMAIN-SUFFIX,gateway.bingviz.microsoft.net
+    - DOMAIN-SUFFIX,gateway.bingviz.microsoftapp.net
+    - DOMAIN-SUFFIX,api.microsoftapp.net
+    - DOMAIN-SUFFIX,bing-shopping.microsoft-falcon.io
+    - DOMAIN-SUFFIX,githubcopilot.com
+    - DOMAIN-SUFFIX,copilot.github.com
+    - DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com
+    - DOMAIN-SUFFIX,copilot-stg.com
+  ai-extra:
+    type: inline
+    behavior: classical
+    payload:
+    - DOMAIN,apple-relay.apple.com
+    - DOMAIN,apple-relay.cloudflare.com
+    - DOMAIN,apple-relay.fastly-edge.com
+    - DOMAIN-SUFFIX,cursor.sh
+    - DOMAIN-SUFFIX,cursor.com
+    - DOMAIN-SUFFIX,cursorapi.com
+    - DOMAIN-SUFFIX,cursor-cdn.com
+    - DOMAIN-SUFFIX,cursorvm.com
+    - DOMAIN-SUFFIX,codeium.com
+    - DOMAIN-SUFFIX,codeiumdata.com
+    - DOMAIN-SUFFIX,windsurf.ai
+    - DOMAIN-SUFFIX,windsurf.com
+    - DOMAIN-SUFFIX,kiro.dev
+    - DOMAIN-SUFFIX,trae.ai
+    - DOMAIN-SUFFIX,augmentcode.com
+    - DOMAIN-SUFFIX,zed.dev
+    - DOMAIN-SUFFIX,cline.bot
+    - DOMAIN-SUFFIX,warp.dev
+    - DOMAIN-SUFFIX,ampcode.com
+    - DOMAIN-SUFFIX,factory.ai
+    - DOMAIN-SUFFIX,jetbrains.ai
+    - DOMAIN-SUFFIX,grazie.ai
+    - DOMAIN-SUFFIX,grazie.aws.intellij.net
+    - DOMAIN-SUFFIX,grok.com
+    - DOMAIN-SUFFIX,grok.x.com
+    - DOMAIN-SUFFIX,x.ai
+    - DOMAIN-SUFFIX,perplexity.ai
+    - DOMAIN-SUFFIX,pplx.ai
+    - DOMAIN-SUFFIX,openrouter.ai
+    - DOMAIN-SUFFIX,poe.com
+    - DOMAIN-SUFFIX,poecdn.net
+    - DOMAIN-SUFFIX,coze.com
+    - DOMAIN-SUFFIX,ciciai.com
+    - DOMAIN-SUFFIX,dola.com
+    - DOMAIN-SUFFIX,dify.ai
+    - DOMAIN-SUFFIX,v0.dev
+    - DOMAIN-SUFFIX,v0.app
+    - DOMAIN-SUFFIX,bolt.new
+    - DOMAIN-SUFFIX,lovable.dev
+    - DOMAIN-SUFFIX,replit.com
+    - DOMAIN-SUFFIX,devin.ai
+    - DOMAIN-SUFFIX,manus.im
+    - DOMAIN-SUFFIX,manus.app
+    - DOMAIN-SUFFIX,genspark.ai
+    - DOMAIN-SUFFIX,huggingface.co
+    - DOMAIN-SUFFIX,hf.co
+    - DOMAIN-SUFFIX,hf.space
+    - DOMAIN-SUFFIX,civitai.com
+    - DOMAIN-SUFFIX,midjourney.com
+    - DOMAIN-SUFFIX,groq.com
+    - DOMAIN-SUFFIX,cerebras.ai
+    - DOMAIN-SUFFIX,sambanova.ai
+    - DOMAIN-SUFFIX,mistral.ai
+    - DOMAIN-SUFFIX,cohere.com
+    - DOMAIN-SUFFIX,cohere.ai
+    - DOMAIN-SUFFIX,character.ai
+    - DOMAIN-SUFFIX,elevenlabs.io
+    - DOMAIN-SUFFIX,coarena.ai
+    - DOMAIN-SUFFIX,hark.com
+    - DOMAIN-SUFFIX,stability.ai
+    - DOMAIN-SUFFIX,replicate.com
+    - DOMAIN-SUFFIX,replicate.delivery
+    - DOMAIN-SUFFIX,leonardo.ai
+    - DOMAIN-SUFFIX,ideogram.ai
+    - DOMAIN-SUFFIX,krea.ai
+    - DOMAIN-SUFFIX,tensor.art
+    - DOMAIN-SUFFIX,fal.ai
+    - DOMAIN-SUFFIX,fal.run
+    - DOMAIN-SUFFIX,photoroom.com
+    - DOMAIN-SUFFIX,runwayml.com
+    - DOMAIN-SUFFIX,lumalabs.ai
+    - DOMAIN-SUFFIX,pika.art
+    - DOMAIN-SUFFIX,viggle.ai
+    - DOMAIN-SUFFIX,hedra.com
+    - DOMAIN-SUFFIX,klingai.com
+    - DOMAIN-SUFFIX,hailuoai.video
+    - DOMAIN-SUFFIX,suno.com
+    - DOMAIN-SUFFIX,suno.ai
+    - DOMAIN-SUFFIX,udio.com
+    - DOMAIN-SUFFIX,riffusion.com
+    - DOMAIN-SUFFIX,play.ht
+    - DOMAIN-SUFFIX,murf.ai
+    - DOMAIN-SUFFIX,speechify.com
+    - DOMAIN-SUFFIX,deepgram.com
+    - DOMAIN-SUFFIX,assemblyai.com
+    - DOMAIN-SUFFIX,heygen.com
+    - DOMAIN-SUFFIX,synthesia.io
+    - DOMAIN-SUFFIX,d-id.com
+    - DOMAIN-SUFFIX,descript.com
+    - DOMAIN-SUFFIX,captions.ai
+    - DOMAIN-SUFFIX,otter.ai
+    - DOMAIN-SUFFIX,fireflies.ai
+    - DOMAIN-SUFFIX,tldv.io
+    - DOMAIN-SUFFIX,granola.ai
+    - DOMAIN-SUFFIX,tokenharbor.ai
+    - DOMAIN-SUFFIX,together.ai
+    - DOMAIN-SUFFIX,together.xyz
+    - DOMAIN-SUFFIX,deepinfra.com
+    - DOMAIN-SUFFIX,anyscale.com
+    - DOMAIN-SUFFIX,lepton.ai
+    - DOMAIN-SUFFIX,fireworks.ai
+    - DOMAIN-SUFFIX,baseten.co
+    - DOMAIN-SUFFIX,modal.com
+    - DOMAIN-SUFFIX,weights.gg
+    - DOMAIN-SUFFIX,phind.com
+    - DOMAIN-SUFFIX,you.com
+    - DOMAIN-SUFFIX,tavily.com
+    - DOMAIN-SUFFIX,exa.ai
+    - DOMAIN-SUFFIX,lmarena.ai
+    - DOMAIN-SUFFIX,lmsys.org
+    - DOMAIN-SUFFIX,pinecone.io
+    - DOMAIN-SUFFIX,weaviate.io
+    - DOMAIN-SUFFIX,qdrant.tech
+    - DOMAIN-SUFFIX,zilliz.com
+    - DOMAIN-SUFFIX,llamaindex.ai
+    - DOMAIN-SUFFIX,langfuse.com
+    - DOMAIN-SUFFIX,e2b.dev
+    - DOMAIN-SUFFIX,gamma.app
+    - DOMAIN-SUFFIX,tome.app
+    - DOMAIN-SUFFIX,invideo.io
+    - DOMAIN-SUFFIX,pictory.ai
+    - DOMAIN-SUFFIX,fliki.ai
+  ai-cn:
+    type: inline
+    behavior: classical
+    payload:
+    - DOMAIN-SUFFIX,deepseek.com
+    - DOMAIN-SUFFIX,deepseek.cn
+    - DOMAIN-SUFFIX,moonshot.cn
+    - DOMAIN-SUFFIX,kimi.com
+    - DOMAIN-SUFFIX,kimi.ai
+    - DOMAIN-SUFFIX,kimi.moonshot.cn
+    - DOMAIN-SUFFIX,bigmodel.cn
+    - DOMAIN-SUFFIX,zhipuai.cn
+    - DOMAIN-SUFFIX,chatglm.cn
+    - DOMAIN-SUFFIX,qingyan.cn
+    - DOMAIN-SUFFIX,doubao.com
+    - DOMAIN-SUFFIX,marscode.cn
+    - DOMAIN-SUFFIX,trae.com.cn
+    - DOMAIN-SUFFIX,volces.com
+    - DOMAIN-SUFFIX,volcengine.com
+    - DOMAIN-SUFFIX,tongyi.com
+    - DOMAIN-SUFFIX,tongyi.aliyun.com
+    - DOMAIN-SUFFIX,qianwen.com
+    - DOMAIN-SUFFIX,qwenlm.ai
+    - DOMAIN-SUFFIX,dashscope.aliyuncs.com
+    - DOMAIN-SUFFIX,bailian.console.aliyun.com
+    - DOMAIN-SUFFIX,minimaxi.com
+    - DOMAIN-SUFFIX,minimax.chat
+    - DOMAIN-SUFFIX,hailuoai.com
+    - DOMAIN-SUFFIX,yiyan.baidu.com
+    - DOMAIN-SUFFIX,wenxin.baidu.com
+    - DOMAIN-SUFFIX,ernie.baidu.com
+    - DOMAIN-SUFFIX,aip.baidubce.com
+    - DOMAIN-SUFFIX,hunyuan.tencent.com
+    - DOMAIN-SUFFIX,yuanbao.tencent.com
+    - DOMAIN-SUFFIX,ima.qq.com
+    - DOMAIN-SUFFIX,baichuan-ai.com
+    - DOMAIN-SUFFIX,stepfun.com
+    - DOMAIN-SUFFIX,yuewen.cn
+    - DOMAIN-SUFFIX,01.ai
+    - DOMAIN-SUFFIX,yi.com
+    - DOMAIN-SUFFIX,sensetime.com
+    - DOMAIN-SUFFIX,sensenova.cn
+    - DOMAIN-SUFFIX,xinghuo.xfyun.cn
+    - DOMAIN-SUFFIX,siliconflow.cn
+    - DOMAIN-SUFFIX,modelscope.cn
+    - DOMAIN-SUFFIX,coze.cn
+    - DOMAIN-SUFFIX,jimeng.jianying.com
+    - DOMAIN-SUFFIX,klingai.kuaishou.com
+    - DOMAIN-SUFFIX,metaso.cn
+    - DOMAIN-SUFFIX,tiangong.cn
+    - DOMAIN-SUFFIX,n.cn
+    - DOMAIN-SUFFIX,taotoken.net
+rules:
+# [可选] 全局屏蔽 QUIC (UDP/443)，遇到油管/谷歌缓冲卡顿时可取消下行注释
+# - AND,((DST-PORT,443),(NETWORK,UDP)),REJECT
+- RULE-SET,private_domain,DIRECT
+- RULE-SET,private_ip,DIRECT,no-resolve
+- IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+- IP-CIDR,224.0.0.0/4,DIRECT,no-resolve
+- IP-CIDR,255.255.255.255/32,DIRECT,no-resolve
+- IP-CIDR6,::1/128,DIRECT,no-resolve
+- IP-CIDR6,fc00::/7,DIRECT,no-resolve
+- IP-CIDR6,fe80::/10,DIRECT,no-resolve
+- DOMAIN,captive.apple.com,DIRECT
+- DOMAIN-SUFFIX,push.apple.com,DIRECT
+- DOMAIN-SUFFIX,ping0.cc,🎯 节点选择
+- DOMAIN-SUFFIX,alive.github.com,🔍 谷歌服务
+- DOMAIN-SUFFIX,release-assets.githubusercontent.com,🔍 谷歌服务
+- DOMAIN,testflight.apple.com,🍎 苹果服务
+- DOMAIN,beta.apple.com,🍎 苹果服务
+- RULE-SET,ads_awavenue,🛑 广告拦截
+# - RULE-SET,ads_meta,🛑 广告拦截
+- RULE-SET,apple_intelligence,🤖 AI服务
+- RULE-SET,ai-cn,DIRECT
+- RULE-SET,ai_cn_mrs,DIRECT
+- RULE-SET,game-cn,DIRECT
+- RULE-SET,games_cn,DIRECT
+- RULE-SET,ntp,DIRECT
+- RULE-SET,apple_cn,DIRECT
+- RULE-SET,microsoft_cn,DIRECT
+- RULE-SET,ai-openai,🧠 ChatGPT
+- RULE-SET,openai,🧠 ChatGPT
+- RULE-SET,ai-claude,🎭 Claude
+- RULE-SET,anthropic,🎭 Claude
+- RULE-SET,ai-gemini,✨ Gemini
+- RULE-SET,google_gemini,✨ Gemini
+- RULE-SET,google_deepmind,✨ Gemini
+- RULE-SET,ai-copilot,🧩 Copilot
+- RULE-SET,github_copilot,🧩 Copilot
+- RULE-SET,xai,🤖 AI服务
+- RULE-SET,ai-extra,🤖 AI服务
+- RULE-SET,ai,🤖 AI服务
+- RULE-SET,github,🔍 谷歌服务
+- RULE-SET,games,🎮 游戏平台
+- RULE-SET,discord,🎮 游戏平台
+- RULE-SET,youtube,📺 油管专用
+- RULE-SET,disney,🎬 流媒体
+- RULE-SET,netflix,🎬 流媒体
+- RULE-SET,spotify,🎬 流媒体
+- RULE-SET,tiktok,🎬 流媒体
+- RULE-SET,bahamut,🎬 流媒体
+- RULE-SET,biliintl,🎬 流媒体
+- RULE-SET,twitch,🎬 流媒体
+- RULE-SET,hbo,🎬 流媒体
+- RULE-SET,primevideo,🎬 流媒体
+- RULE-SET,netflix_ip,🎬 流媒体,no-resolve
+- RULE-SET,apple,🍎 苹果服务
+- RULE-SET,google,🔍 谷歌服务
+- RULE-SET,google_ip,🔍 谷歌服务,no-resolve
+- RULE-SET,telegram,💬 电报专用
+- RULE-SET,telegram_ip,💬 电报专用,no-resolve
+- RULE-SET,onedrive,Ⓜ️ 微软服务
+- RULE-SET,microsoft,Ⓜ️ 微软服务
+- RULE-SET,twitter,🎯 节点选择
+- RULE-SET,geolocation_not_cn,🚀 兜底代理
+- RULE-SET,cn_domain,DIRECT
+- RULE-SET,cn_ip,DIRECT,no-resolve
+- MATCH,🚀 兜底代理
